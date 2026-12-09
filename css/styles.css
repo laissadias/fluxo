@@ -601,6 +601,8 @@ input:disabled, select:disabled { opacity: 0.55; }
   .plan-summary .op { display: none; }
   .plan-summary { gap: 10px 18px; }
   .card { padding: 18px; }
+  .ob-actions .btn { flex: 1 1 100%; white-space: normal; text-align: center; }
+  .hero-actions .btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

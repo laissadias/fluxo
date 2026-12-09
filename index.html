@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fluxo · Controle Financeiro</title>
+  <meta name="description" content="Fluxo — controle financeiro pessoal com dashboard animado, planejamento mensal, metas e exportação de planilhas." />
+  <meta name="theme-color" content="#0b0b12" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23c6f35a'/><stop offset='1' stop-color='%238b7bff'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%230b0b12'/><path d='M14 40c8 0 10-16 18-16s10 16 18 16' stroke='url(%23g)' stroke-width='7' fill='none' stroke-linecap='round'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Fundo animado -->
+  <div class="aurora" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- Navegação -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 64 64" class="brand-mark" aria-hidden="true">
+          <defs><linearGradient id="bg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs>
+          <path d="M10 40c9 0 11-18 22-18s13 18 22 18" stroke="url(#bg-g)" stroke-width="7" fill="none" stroke-linecap="round"/>
+        </svg>
+        <span>Fluxo</span>
+      </div>
+      <nav class="nav" aria-label="Principal">
+        <button class="nav-item" data-view="dashboard"><span class="ni">◎</span><span class="nl">Painel</span><span class="ns">Painel</span></button>
+        <button class="nav-item" data-view="transactions"><span class="ni">⇅</span><span class="nl">Movimentações</span><span class="ns">Extrato</span></button>
+        <button class="nav-item" data-view="planning"><span class="ni">▦</span><span class="nl">Planejamento</span><span class="ns">Plano</span></button>
+        <button class="nav-item" data-view="goals"><span class="ni">◈</span><span class="nl">Metas</span><span class="ns">Metas</span></button>
+        <button class="nav-item" data-view="reports"><span class="ni">⤓</span><span class="nl">Relatórios</span><span class="ns">Relatórios</span></button>
+        <button class="nav-item" data-view="settings"><span class="ni">⚙</span><span class="nl">Ajustes</span><span class="ns">Ajustes</span></button>
+        <span class="nav-indicator" aria-hidden="true"></span>
+      </nav>
+      <div class="sidebar-foot">
+        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+          <span class="tt-track"><span class="tt-thumb"></span></span>
+          <span class="tt-label">Tema</span>
+        </button>
+        <p class="kbd-hint"><kbd>N</kbd> nova movimentação</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="greet">
+          <p class="eyebrow" id="greetEyebrow">Olá</p>
+          <h1 id="viewTitle">Painel</h1>
+        </div>
+        <div class="month-switch" role="group" aria-label="Mês">
+          <button class="icon-btn" id="prevMonth" aria-label="Mês anterior">‹</button>
+          <div class="month-label">
+            <span id="monthLabel">—</span>
+            <small id="monthStatus"></small>
+          </div>
+          <button class="icon-btn" id="nextMonth" aria-label="Próximo mês">›</button>
+        </div>
+      </header>
+
+      <section id="view" class="view" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- Botão flutuante -->
+  <button class="fab magnetic" id="fab" aria-label="Nova movimentação">
+    <span class="fab-plus">+</span>
+  </button>
+
+  <!-- Modal genérico -->
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal" role="dialog" aria-modal="true" id="modal"></div>
+  </div>
+
+  <!-- Onboarding -->
+  <div class="onboard" id="onboard" hidden></div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- SheetJS para exportar .xlsx (fallback automático para CSV se não carregar) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/fx.js" defer></script>
+  <script src="js/charts.js" defer></script>
+  <script src="js/export.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

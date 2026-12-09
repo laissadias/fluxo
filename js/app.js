@@ -107,6 +107,16 @@ const App = {
    Componentes pequenos
    ============================================================ */
 const UI = {
+  /** Linha editável do planejamento (renda ou gasto fixo). draft = item novo, ainda não salvo. */
+  planRow(kind, it, dis = '', draft = false) {
+    const common = `<label class="mini">dia<input type="number" min="1" max="31" value="${it.day || (kind === 'incomes' ? 5 : 10)}" data-f="day" ${dis}/></label>
+      <div class="money"><span>R$</span><input inputmode="decimal" value="${moneyInput(it.amount)}" placeholder="0,00" data-f="amount" ${dis} aria-label="Valor"/></div>
+      <button class="icon-btn sm danger" data-rm ${dis} aria-label="Remover">✕</button>`;
+    return `<div class="prow ${kind === 'fixed' ? 'fixed' : ''} ${draft ? 'draft' : ''}" data-kind="${kind}" data-id="${it.id}" ${draft ? 'data-draft="1"' : ''}>
+      <input class="name" value="${esc(it.name)}" placeholder="${kind === 'incomes' ? 'Nome da renda' : 'Nome do gasto'}" data-f="name" ${dis} aria-label="Nome"/>
+      ${kind === 'fixed' ? `<select data-f="categoryId" ${dis}>${UI.catOptions('expense', it.categoryId)}</select><select data-f="method" ${dis}>${UI.methodOptions(it.method)}</select>` : ''}
+      ${common}${draft ? '<span class="draft-tag">novo</span>' : ''}</div>`;
+  },
   catIcon(c, size = '') { return `<span class="cat-ico ${size}" style="--c:${c.color}">${c.icon}</span>`; },
   catOptions(kind, sel) { return Store.cats(kind).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${c.icon} ${esc(c.name)}</option>`).join(''); },
   methodOptions(sel) { return METHODS.map((m) => `<option value="${m.id}" ${m.id === sel ? 'selected' : ''}>${m.icon} ${m.name}</option>`).join(''); },
@@ -343,18 +353,8 @@ const Views = {
     const k = App.month; const plan = Store.plan(k); const locked = App.isLocked(k);
     const dis = locked ? 'disabled' : '';
     const t = Store.totals(k);
-    const incomeRow = (i) => `<div class="prow" data-kind="incomes" data-id="${i.id}">
-      <input class="name" value="${esc(i.name)}" data-f="name" ${dis} aria-label="Nome"/>
-      <label class="mini">dia<input type="number" min="1" max="31" value="${i.day || 5}" data-f="day" ${dis}/></label>
-      <div class="money"><span>R$</span><input inputmode="decimal" value="${moneyInput(i.amount)}" data-f="amount" ${dis} aria-label="Valor"/></div>
-      <button class="icon-btn sm danger" data-rm ${dis} aria-label="Remover">✕</button></div>`;
-    const fixedRow = (f) => `<div class="prow fixed" data-kind="fixed" data-id="${f.id}">
-      <input class="name" value="${esc(f.name)}" data-f="name" ${dis} aria-label="Nome"/>
-      <select data-f="categoryId" ${dis}>${UI.catOptions('expense', f.categoryId)}</select>
-      <select data-f="method" ${dis}>${UI.methodOptions(f.method)}</select>
-      <label class="mini">dia<input type="number" min="1" max="31" value="${f.day || 10}" data-f="day" ${dis}/></label>
-      <div class="money"><span>R$</span><input inputmode="decimal" value="${moneyInput(f.amount)}" data-f="amount" ${dis} aria-label="Valor"/></div>
-      <button class="icon-btn sm danger" data-rm ${dis} aria-label="Remover">✕</button></div>`;
+    const incomeRow = (i) => UI.planRow('incomes', i, dis);
+    const fixedRow = (f) => UI.planRow('fixed', f, dis);
 
     return `
     ${locked ? `<div class="banner lock">🔒 <span><b>${monthLabel(k)}</b> já acabou — os valores estão congelados e não mudam quando você altera outros meses.</span> <button class="btn sm ghost" id="unlock">Editar mesmo assim</button></div>` : ''}
@@ -370,7 +370,7 @@ const Views = {
 
       <article class="card span-6">
         <header class="card-h"><div><h3>💼 Renda</h3><p class="muted">Salário, pró-labore, pensão… o que entra todo mês</p></div></header>
-        <div class="plist">${plan.incomes.map(incomeRow).join('') || '<p class="muted center">Nenhuma renda ainda.</p>'}</div>
+        <div class="plist" data-list="incomes">${plan.incomes.map(incomeRow).join('') || '<p class="muted center">Nenhuma renda ainda.</p>'}</div>
         <button class="btn ghost add" data-add="incomes" ${dis}>＋ Adicionar renda</button>
       </article>
 
@@ -385,7 +385,7 @@ const Views = {
       <article class="card span-12">
         <header class="card-h"><div><h3>🧾 Gastos fixos</h3><p class="muted">Contas que se repetem todo mês. Um mês novo começa com a mesma lista.</p></div></header>
         ${!locked && plan.fixed.length ? '<p class="muted small hint">✎ Clique em qualquer campo para editar e depois em <b>Salvar alterações</b> (ou aperte Enter).</p>' : ''}
-        <div class="plist">${plan.fixed.map(fixedRow).join('') || '<p class="muted center">Nenhum gasto fixo ainda.</p>'}</div>
+        <div class="plist" data-list="fixed">${plan.fixed.map(fixedRow).join('') || '<p class="muted center">Nenhum gasto fixo ainda.</p>'}</div>
         <div class="quick">${!locked ? ['🏠 Aluguel', '💡 Energia', '🚿 Água', '🌐 Internet', '📱 Celular', '🏋️ Academia', '📺 Streaming', '🩺 Plano de saúde', '🎓 Faculdade'].map((q) => `<button class="chip" data-quick="${q}">${q}</button>`).join('') : ''}</div>
         <button class="btn ghost add" data-add="fixed" ${dis}>＋ Adicionar gasto fixo</button>
       </article>
@@ -531,29 +531,52 @@ Views.bind = {
       const inc = tot('incomes'), fix = tot('fixed');
       $('#psInc').textContent = fmt(inc); $('#psFix').textContent = fmt(fix); $('#psFree').textContent = fmt(inc - fix);
     };
+    // itens novos (rascunhos) só existem na tela até clicar em Salvar — descartar some com eles
+    const drafts = () => $$('.prow[data-draft]', root);
     const showBar = () => {
-      const n = pending.size;
+      const n = pending.size + drafts().length;
       bar.hidden = n === 0;
       $('#saveCount').textContent = n === 1 ? '1 alteração não salva' : `${n} alterações não salvas`;
+      if (n === 0) App.pendingSave = null;
     };
+    const touch = () => { App.pendingSave = autosave; preview(); showBar(); }; // salva sozinho se sair da tela ou trocar de mês
     const mark = (inp, key) => {
-      pending.set(key, inp);
+      if (!inp.closest('[data-draft]')) pending.set(key, inp);
       inp.classList.add('dirty'); inp.closest('.prow, .bg-item')?.classList.add('dirty');
-      App.pendingSave = autosave; // salva sozinho se sair da tela ou trocar de mês
-      preview(); showBar();
+      touch();
     };
-    $$('.prow input, .prow select', root).forEach((inp) => {
-      const row = inp.closest('.prow');
-      const key = `${row.dataset.kind}|${row.dataset.id}|${inp.dataset.f}`;
-      inp.addEventListener('input', () => mark(inp, key));
-      inp.addEventListener('change', () => mark(inp, key));
-    });
+    const bindRow = (row) => {
+      $$('input, select', row).forEach((inp) => {
+        const key = `${row.dataset.kind}|${row.dataset.id}|${inp.dataset.f}`;
+        inp.addEventListener('input', () => mark(inp, key));
+        inp.addEventListener('change', () => mark(inp, key));
+      });
+      $('[data-rm]', row).onclick = () => removeRow(row);
+    };
+    $$('.prow', root).forEach(bindRow);
     $$('[data-budget]', root).forEach((inp) => {
       const key = `budget|${inp.dataset.budget}`;
       inp.addEventListener('input', () => mark(inp, key));
     });
-    const save = (silent = false) => {
-      if (!pending.size) return false;
+    const readDraft = (row) => {
+      const v = (f) => $(`[data-f="${f}"]`, row)?.value ?? '';
+      const kind = row.dataset.kind;
+      const item = {
+        id: row.dataset.id,
+        name: v('name').trim() || (kind === 'incomes' ? 'Renda' : 'Gasto fixo'),
+        amount: parseMoney(v('amount')),
+        day: Math.min(31, Math.max(1, parseInt(v('day'), 10) || 1)),
+      };
+      if (kind === 'fixed') Object.assign(item, { categoryId: v('categoryId') || 'outros', method: v('method') || 'boleto', paid: false });
+      else item.categoryId = 'salario';
+      return { kind, item };
+    };
+    const save = (silent = false, noRender = false) => {
+      const draftRows = drafts();
+      if (!pending.size && !draftRows.length) return false;
+      const news = draftRows.map(readDraft);
+      const valid = news.filter((n) => n.item.amount > 0);
+      const skipped = news.length - valid.length;
       const edits = [...pending.entries()].map(([key, inp]) => {
         const [kind, id, field] = key.split('|');
         let val = inp.value;
@@ -563,37 +586,47 @@ Views.bind = {
         if (field === 'name') val = val.trim() || (kind === 'incomes' ? 'Renda' : 'Gasto fixo');
         return { kind, id, field, val };
       });
-      Store.editPlan(k, (p) => edits.forEach((e) => {
-        if (e.kind === 'budget') { if (e.val > 0) p.budgets[e.id] = e.val; else delete p.budgets[e.id]; return; }
-        const it = p[e.kind].find((x) => x.id === e.id); if (it) it[e.field] = e.val;
-      }), prop());
+      Store.editPlan(k, (p) => {
+        edits.forEach((e) => {
+          if (e.kind === 'budget') { if (e.val > 0) p.budgets[e.id] = e.val; else delete p.budgets[e.id]; return; }
+          const it = p[e.kind].find((x) => x.id === e.id); if (it) it[e.field] = e.val;
+        });
+        valid.forEach((n) => { if (!p[n.kind].some((x) => x.id === n.item.id)) p[n.kind].push({ ...n.item }); });
+      }, prop());
       pending.clear(); App.pendingSave = null;
+      if (skipped) FX.toast(`${skipped} item(ns) novo(s) sem valor não foram salvos`, 'err');
+      if (!silent) FX.toast(`Alterações salvas em ${monthLabel(k)} ✓`);
+      if (draftRows.length) { if (!noRender) App.render(); return true; } // itens novos: redesenha a lista já salva
       $$('.dirty', root).forEach((el) => { el.classList.remove('dirty'); if (el.tagName === 'INPUT' || el.tagName === 'SELECT') { el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 900); } });
       bar.hidden = true; refresh();
-      if (!silent) FX.toast(`Alterações salvas em ${monthLabel(k)} ✓`);
       return true;
     };
-    function autosave() { if (save(true)) FX.toast('Alterações do planejamento salvas ✓'); }
+    function autosave() { if (save(true, true)) FX.toast('Alterações do planejamento salvas ✓'); }
     App.pendingSave = null;
     $('#saveBtn').onclick = () => save();
     $('#discardBtn').onclick = () => { pending.clear(); App.pendingSave = null; App.render(); FX.toast('Alterações descartadas'); };
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.prow input, [data-budget]')) { e.preventDefault(); save(); } });
 
-    $$('[data-rm]', root).forEach((b) => (b.onclick = () => {
-      save(true);
-      const row = b.closest('.prow'); const kind = row.dataset.kind; const id = row.dataset.id;
+    function removeRow(row) {
+      const kind = row.dataset.kind; const id = row.dataset.id;
       row.classList.add('leaving');
+      if (row.dataset.draft) { // rascunho: só some da tela
+        setTimeout(() => { row.remove(); preview(); showBar(); }, 250);
+        return;
+      }
+      save(true, true);
       setTimeout(() => { Store.editPlan(k, (p) => { p[kind] = p[kind].filter((x) => x.id !== id); }, prop()); App.render(); FX.toast('Item removido'); }, 250);
-    }));
+    }
     const addItem = (kind, preset = {}) => {
-      save(true);
       const item = kind === 'incomes'
-        ? { id: uid(), name: preset.name || 'Nova renda', amount: 0, day: 5, categoryId: 'salario' }
-        : { id: uid(), name: preset.name || 'Novo gasto fixo', amount: 0, day: 10, categoryId: preset.categoryId || 'outros', method: 'boleto', paid: false };
-      Store.editPlan(k, (p) => { if (!p[kind].some((x) => x.id === item.id)) p[kind].push({ ...item }); }, prop());
-      App.render();
-      const row = $(`.prow[data-id="${item.id}"]`); row?.classList.add('new');
-      const target = $(`.prow[data-id="${item.id}"] [data-f="${preset.name ? 'amount' : 'name'}"]`); target?.focus(); target?.select?.();
+        ? { id: uid(), name: preset.name || '', amount: 0, day: 5 }
+        : { id: uid(), name: preset.name || '', amount: 0, day: 10, categoryId: preset.categoryId || 'outros', method: 'boleto' };
+      const list = $(`[data-list="${kind}"]`, root);
+      list.querySelector(':scope > p.muted')?.remove();
+      list.insertAdjacentHTML('beforeend', UI.planRow(kind, item, '', true));
+      const row = list.lastElementChild; row.classList.add('new');
+      bindRow(row); touch();
+      const target = $(`[data-f="${preset.name ? 'amount' : 'name'}"]`, row); target?.focus(); target?.select?.();
     };
     $$('[data-add]', root).forEach((b) => (b.onclick = () => addItem(b.dataset.add)));
     const quickCat = { Aluguel: 'moradia', Energia: 'contas', 'Água': 'contas', Internet: 'contas', Celular: 'contas', Academia: 'saude', Streaming: 'assinaturas', 'Plano de saúde': 'saude', Faculdade: 'educacao' };

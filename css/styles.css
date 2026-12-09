@@ -388,6 +388,8 @@ select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px c
 .search input:focus { box-shadow: none; }
 select option { background: var(--bg-2); color: var(--ink); }
 .hint { margin: -6px 0 12px; }
+.prow.draft { box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.draft-tag { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
 .prow.dirty, .bg-item.dirty { border-radius: 14px; box-shadow: inset 3px 0 0 var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
 input.dirty, select.dirty { border-color: var(--warn) !important; }
 .money:has(input.dirty) { border-color: var(--warn); }

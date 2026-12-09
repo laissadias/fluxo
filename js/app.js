@@ -79,6 +79,8 @@ const App = {
   },
 
   render() {
+    // edições pendentes do planejamento são salvas antes de sair da tela / trocar de mês
+    if (this.pendingSave) { const f = this.pendingSave; this.pendingSave = null; f(); }
     const p = Store.state.profile;
     const h = new Date().getHours();
     $('#greetEyebrow').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${p.name ? ', ' + p.name : ''}`;
@@ -382,10 +384,16 @@ const Views = {
 
       <article class="card span-12">
         <header class="card-h"><div><h3>🧾 Gastos fixos</h3><p class="muted">Contas que se repetem todo mês. Um mês novo começa com a mesma lista.</p></div></header>
+        ${!locked && plan.fixed.length ? '<p class="muted small hint">✎ Clique em qualquer campo para editar e depois em <b>Salvar alterações</b> (ou aperte Enter).</p>' : ''}
         <div class="plist">${plan.fixed.map(fixedRow).join('') || '<p class="muted center">Nenhum gasto fixo ainda.</p>'}</div>
         <div class="quick">${!locked ? ['🏠 Aluguel', '💡 Energia', '🚿 Água', '🌐 Internet', '📱 Celular', '🏋️ Academia', '📺 Streaming', '🩺 Plano de saúde', '🎓 Faculdade'].map((q) => `<button class="chip" data-quick="${q}">${q}</button>`).join('') : ''}</div>
         <button class="btn ghost add" data-add="fixed" ${dis}>＋ Adicionar gasto fixo</button>
       </article>
+    </div>
+    <div class="save-bar" id="saveBar" hidden role="status">
+      <span class="save-dot"></span><span id="saveCount">Alterações não salvas</span>
+      <button class="btn ghost sm" id="discardBtn">Descartar</button>
+      <button class="btn primary" id="saveBtn">✓ Salvar<span class="hide-sm"> alterações</span></button>
     </div>`;
   },
 
@@ -515,20 +523,70 @@ Views.bind = {
     });
     $('#propagate', root)?.addEventListener('change', (e) => { App.propagate = e.target.checked; });
 
-    $$('.prow input, .prow select', root).forEach((inp) => inp.addEventListener('change', () => {
-      const row = inp.closest('.prow'); const kind = row.dataset.kind; const id = row.dataset.id; const field = inp.dataset.f;
-      let val = inp.value;
-      if (field === 'amount') { val = parseMoney(val); inp.value = moneyInput(val); }
-      if (field === 'day') val = Math.min(31, Math.max(1, parseInt(val, 10) || 1));
-      Store.editPlan(k, (p) => { const it = p[kind].find((x) => x.id === id); if (it) it[field] = val; }, prop());
-      refresh(); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 700);
-    }));
+    /* ---- edições ficam pendentes até clicar em "Salvar alterações" ---- */
+    const pending = new Map(); // chave "kind|id|campo" ou "budget|catId" -> {input}
+    const bar = $('#saveBar');
+    const preview = () => {
+      const tot = (kind) => sum($$(`.prow[data-kind="${kind}"] [data-f="amount"]`, root), (i) => parseMoney(i.value));
+      const inc = tot('incomes'), fix = tot('fixed');
+      $('#psInc').textContent = fmt(inc); $('#psFix').textContent = fmt(fix); $('#psFree').textContent = fmt(inc - fix);
+    };
+    const showBar = () => {
+      const n = pending.size;
+      bar.hidden = n === 0;
+      $('#saveCount').textContent = n === 1 ? '1 alteração não salva' : `${n} alterações não salvas`;
+    };
+    const mark = (inp, key) => {
+      pending.set(key, inp);
+      inp.classList.add('dirty'); inp.closest('.prow, .bg-item')?.classList.add('dirty');
+      App.pendingSave = autosave; // salva sozinho se sair da tela ou trocar de mês
+      preview(); showBar();
+    };
+    $$('.prow input, .prow select', root).forEach((inp) => {
+      const row = inp.closest('.prow');
+      const key = `${row.dataset.kind}|${row.dataset.id}|${inp.dataset.f}`;
+      inp.addEventListener('input', () => mark(inp, key));
+      inp.addEventListener('change', () => mark(inp, key));
+    });
+    $$('[data-budget]', root).forEach((inp) => {
+      const key = `budget|${inp.dataset.budget}`;
+      inp.addEventListener('input', () => mark(inp, key));
+    });
+    const save = (silent = false) => {
+      if (!pending.size) return false;
+      const edits = [...pending.entries()].map(([key, inp]) => {
+        const [kind, id, field] = key.split('|');
+        let val = inp.value;
+        if (kind === 'budget') { val = parseMoney(val); inp.value = moneyInput(val); return { kind, id, val }; }
+        if (field === 'amount') { val = parseMoney(val); inp.value = moneyInput(val); }
+        if (field === 'day') { val = Math.min(31, Math.max(1, parseInt(val, 10) || 1)); inp.value = val; }
+        if (field === 'name') val = val.trim() || (kind === 'incomes' ? 'Renda' : 'Gasto fixo');
+        return { kind, id, field, val };
+      });
+      Store.editPlan(k, (p) => edits.forEach((e) => {
+        if (e.kind === 'budget') { if (e.val > 0) p.budgets[e.id] = e.val; else delete p.budgets[e.id]; return; }
+        const it = p[e.kind].find((x) => x.id === e.id); if (it) it[e.field] = e.val;
+      }), prop());
+      pending.clear(); App.pendingSave = null;
+      $$('.dirty', root).forEach((el) => { el.classList.remove('dirty'); if (el.tagName === 'INPUT' || el.tagName === 'SELECT') { el.classList.add('saved'); setTimeout(() => el.classList.remove('saved'), 900); } });
+      bar.hidden = true; refresh();
+      if (!silent) FX.toast(`Alterações salvas em ${monthLabel(k)} ✓`);
+      return true;
+    };
+    function autosave() { if (save(true)) FX.toast('Alterações do planejamento salvas ✓'); }
+    App.pendingSave = null;
+    $('#saveBtn').onclick = () => save();
+    $('#discardBtn').onclick = () => { pending.clear(); App.pendingSave = null; App.render(); FX.toast('Alterações descartadas'); };
+    root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.prow input, [data-budget]')) { e.preventDefault(); save(); } });
+
     $$('[data-rm]', root).forEach((b) => (b.onclick = () => {
+      save(true);
       const row = b.closest('.prow'); const kind = row.dataset.kind; const id = row.dataset.id;
       row.classList.add('leaving');
-      setTimeout(() => { Store.editPlan(k, (p) => { p[kind] = p[kind].filter((x) => x.id !== id); }, prop()); App.render(); }, 250);
+      setTimeout(() => { Store.editPlan(k, (p) => { p[kind] = p[kind].filter((x) => x.id !== id); }, prop()); App.render(); FX.toast('Item removido'); }, 250);
     }));
     const addItem = (kind, preset = {}) => {
+      save(true);
       const item = kind === 'incomes'
         ? { id: uid(), name: preset.name || 'Nova renda', amount: 0, day: 5, categoryId: 'salario' }
         : { id: uid(), name: preset.name || 'Novo gasto fixo', amount: 0, day: 10, categoryId: preset.categoryId || 'outros', method: 'boleto', paid: false };
@@ -540,11 +598,6 @@ Views.bind = {
     $$('[data-add]', root).forEach((b) => (b.onclick = () => addItem(b.dataset.add)));
     const quickCat = { Aluguel: 'moradia', Energia: 'contas', 'Água': 'contas', Internet: 'contas', Celular: 'contas', Academia: 'saude', Streaming: 'assinaturas', 'Plano de saúde': 'saude', Faculdade: 'educacao' };
     $$('[data-quick]', root).forEach((b) => (b.onclick = () => { const name = b.dataset.quick.split(' ').slice(1).join(' '); addItem('fixed', { name, categoryId: quickCat[name] }); }));
-    $$('[data-budget]', root).forEach((inp) => inp.addEventListener('change', () => {
-      const v = parseMoney(inp.value); inp.value = moneyInput(v);
-      Store.editPlan(k, (p) => { if (v > 0) p.budgets[inp.dataset.budget] = v; else delete p.budgets[inp.dataset.budget]; }, prop());
-      inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 700);
-    }));
   },
 
   goals(root) {

@@ -387,6 +387,17 @@ select, input[type='date'], input[type='month'], input[type='number'], input:not
 select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
 .search input:focus { box-shadow: none; }
 select option { background: var(--bg-2); color: var(--ink); }
+.hint { margin: -6px 0 12px; }
+.prow.dirty, .bg-item.dirty { border-radius: 14px; box-shadow: inset 3px 0 0 var(--warn); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+input.dirty, select.dirty { border-color: var(--warn) !important; }
+.money:has(input.dirty) { border-color: var(--warn); }
+.save-bar {
+  position: fixed; left: 50%; bottom: 28px; z-index: 45; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  padding: 10px 10px 10px 18px; border-radius: 20px; background: var(--bg-2); border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6); animation: barIn 0.45s var(--spring); font-size: 0.9rem; font-weight: 600; white-space: nowrap;
+}
+@keyframes barIn { from { opacity: 0; transform: translate(-50%, 30px) scale(0.95); } }
+.save-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); animation: ping 1.6s ease-in-out infinite; }
 input.saved { border-color: var(--good) !important; background: color-mix(in srgb, var(--good) 12%, transparent); }
 input:disabled, select:disabled { opacity: 0.55; }
 .seg { display: inline-flex; padding: 4px; gap: 2px; border-radius: 13px; background: var(--surface); border: 1px solid var(--border); }
@@ -603,6 +614,12 @@ input:disabled, select:disabled { opacity: 0.55; }
   .plan-summary .op { display: none; }
   .plan-summary { gap: 10px 18px; }
   .card { padding: 18px; }
+  .save-bar { bottom: calc(90px + env(safe-area-inset-bottom)); left: 12px; right: 12px; transform: none; gap: 8px; padding: 8px 8px 8px 14px; white-space: normal; }
+  .save-bar #saveCount { flex: 1; font-size: 0.8rem; line-height: 1.2; }
+  .save-bar .btn { padding: 9px 12px; }
+  .hide-sm { display: none; }
+  body:has(.save-bar:not([hidden])) .fab { opacity: 0; pointer-events: none; transform: scale(0.6); }
+  @keyframes barIn { from { opacity: 0; transform: translateY(30px); } }
   .ob-actions .btn { flex: 1 1 100%; white-space: normal; text-align: center; }
   .hero-actions .btn { flex: 1 1 auto; }
 }

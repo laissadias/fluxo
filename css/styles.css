@@ -51,6 +51,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Garante que elementos com [hidden] (modal, onboarding) somem de verdade e não bloqueiam cliques */
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body {
   background: var(--bg);

@@ -625,6 +625,31 @@ input:disabled, select:disabled { opacity: 0.55; }
   .ob-actions .btn { flex: 1 1 100%; white-space: normal; text-align: center; }
   .hero-actions .btn { flex: 1 1 auto; }
 }
+/* ---------------- modo leve (celular / toque) ----------------
+   backdrop-filter sobre fundo desfocado e animado + overlay com mix-blend em tela cheia
+   forçam o navegador a recompor tudo a cada quadro da rolagem — no celular isso trava
+   ou derruba a aba. Aqui o fundo vira um gradiente estático e os cartões ficam sólidos. */
+.lite .aurora .blob, .lite .grain, .lite .cursor-glow { display: none; }
+.lite .aurora {
+  background:
+    radial-gradient(60vmax 50vmax at 0% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%),
+    radial-gradient(50vmax 40vmax at 100% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+}
+.lite .card, .lite .month-switch, .lite .sidebar, .lite .chart-tip, .lite .modal-backdrop, .lite .onboard {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.lite .card { background: color-mix(in srgb, var(--bg-2) 88%, transparent); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.6); }
+.lite .sidebar { background: var(--bg-2); }
+.lite .month-switch { background: var(--bg-2); }
+.lite .onboard { background: var(--bg); }
+.lite .modal-backdrop { background: rgba(5, 5, 10, 0.72); }
+.lite .card::before, .lite .card::after { display: none; }
+.lite .orb, .lite .orb-danger, .lite .cum-line { filter: none; }
+.lite .view.enter .card, .lite .view.enter .banner, .lite .view.enter .pills, .lite .view.enter .plan-summary { animation-name: riseLite; }
+@keyframes riseLite { from { opacity: 0; transform: translateY(14px); } }
+.lite .fab::after, .lite .orb-ring, .lite .bubbles, .lite .today-dot { animation: none; }
+.lite .bubbles { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

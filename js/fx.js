@@ -21,7 +21,10 @@ const FX = {
   },
 
   /** Borda que acompanha o mouse + inclinação 3D */
+  isLite() { return document.documentElement.classList.contains('lite'); },
+
   bindCards(root = document) {
+    if (this.isLite()) return; // sem mouse não há spotlight/tilt
     $$('.card', root).forEach((card) => {
       if (card._fx) return; card._fx = true;
       card.addEventListener('pointermove', (e) => {
@@ -40,6 +43,7 @@ const FX = {
 
   /** Botões "magnéticos" que puxam levemente em direção ao cursor */
   bindMagnetic(root = document) {
+    if (this.isLite()) return;
     $$('.magnetic', root).forEach((el) => {
       if (el._mag) return; el._mag = true;
       el.addEventListener('pointermove', (e) => {
@@ -107,6 +111,7 @@ const FX = {
   /** Brilho suave que segue o cursor no fundo */
   cursorGlow() {
     const g = $('.cursor-glow');
+    if (this.isLite()) return; // no celular esse loop rodaria para sempre sem motivo
     let tx = innerWidth / 2, ty = innerHeight / 3, x = tx, y = ty;
     addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
     const loop = () => { x += (tx - x) * 0.08; y += (ty - y) * 0.08; g.style.transform = `translate(${x}px, ${y}px)`; requestAnimationFrame(loop); };

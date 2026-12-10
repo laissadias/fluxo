@@ -18,9 +18,10 @@ const App = {
   filters: { q: '', type: 'all', cat: '', method: '' },
   exportKind: 'month',
 
-  init() {
-    Store.load();
-    this.applyTheme(Store.state.profile.theme || 'dark');
+  /** Liga eventos uma única vez (antes do login). */
+  setup() {
+    let theme = 'dark'; try { theme = localStorage.getItem('fluxo:theme') || 'dark'; } catch (e) { /* ok */ }
+    this.applyTheme(theme);
     Charts.bindTooltip();
     FX.cursorGlow();
     document.addEventListener('pointerdown', FX.ripple);
@@ -37,16 +38,23 @@ const App = {
     addEventListener('keydown', (e) => {
       const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
       if (e.key === 'Escape') Modal.close();
-      if (!typing && !e.ctrlKey && !e.metaKey && (e.key === 'n' || e.key === 'N') && $('#modalRoot').hidden && $('#onboard').hidden) { e.preventDefault(); TxModal.open(); }
+      if (!typing && !e.ctrlKey && !e.metaKey && (e.key === 'n' || e.key === 'N') && $('#modalRoot').hidden && $('#onboard').hidden && $('#auth').hidden && App.started) { e.preventDefault(); TxModal.open(); }
     });
-    addEventListener('hashchange', () => this.fromHash());
+    addEventListener('hashchange', () => { if (this.started) this.fromHash(); });
     addEventListener('resize', () => this.moveIndicator());
+  },
 
+  /** Abre o app com os dados já carregados (depois do login ou da demonstração). */
+  start() {
+    this.started = true;
+    $('.app').hidden = false;
+    this.applyTheme(Store.state.profile.theme || 'dark');
     this.fromHash();
     if (!Store.state.profile.onboarded) Onboarding.open();
   },
 
   applyTheme(t) {
+    try { localStorage.setItem('fluxo:theme', t); } catch (e) { /* ok */ }
     document.documentElement.dataset.theme = t;
     $('meta[name="theme-color"]').content = t === 'dark' ? '#0b0b12' : '#f3f1ec';
   },
@@ -464,7 +472,11 @@ const Views = {
         <button class="btn ghost" id="sOnboard">Refazer configuração inicial</button></div>
       </article>
       <article class="card span-6">
-        <header class="card-h"><div><h3>Seus dados</h3><p class="muted">Tudo fica salvo só neste navegador. Faça backup de vez em quando.</p></div></header>
+        <header class="card-h"><div><h3>Conta</h3><p class="muted">${Cloud.mode === 'user' ? 'Seus dados ficam salvos na nuvem e aparecem em qualquer aparelho em que você entrar.' : 'Você está na demonstração. Crie uma conta para salvar seus dados na nuvem.'}</p></div></header>
+        <div class="account">${Cloud.accountHTML()}</div>
+      </article>
+      <article class="card span-6">
+        <header class="card-h"><div><h3>Seus dados</h3><p class="muted">Baixe um backup de vez em quando, por segurança.</p></div></header>
         <div class="row-gap"><button class="btn" id="sBackup">⤓ Baixar backup (.json)</button>
         <label class="btn ghost file">⤒ Restaurar backup<input type="file" accept="application/json,.json" id="sRestore" hidden/></label></div>
         <div class="row-gap"><button class="btn ghost" id="sDemo">🎲 Carregar dados de exemplo</button><button class="btn danger" id="sReset">Apagar tudo</button></div>
@@ -679,7 +691,7 @@ Views.bind = {
       catch (err) { FX.toast('Arquivo de backup inválido', 'err'); }
     };
     $('#sDemo', root).onclick = () => Modal.confirm('Carregar exemplo?', 'Isso substitui seus dados atuais por 6 meses de dados fictícios. Baixe um backup antes, se precisar.', 'Carregar', () => { Store.seedDemo(Store.state.profile.name || 'Visitante'); App.go('dashboard'); FX.confetti(); }, true);
-    $('#sReset', root).onclick = () => Modal.confirm('Apagar tudo?', 'Todas as movimentações, meses, metas e categorias criadas serão apagadas deste navegador. Não dá para desfazer.', 'Apagar tudo', () => { Store.reset(); App.month = currentMonthKey(); App.render(); Onboarding.open(); }, true);
+    $('#sReset', root).onclick = () => Modal.confirm('Apagar tudo?', 'Todas as movimentações, meses, metas e categorias criadas serão apagadas' + (Cloud.mode === 'user' ? ' da sua conta' : ' deste navegador') + '. Não dá para desfazer.', 'Apagar tudo', () => { Store.reset(); App.month = currentMonthKey(); App.render(); Onboarding.open(); }, true);
     $$('[data-cdel]', root).forEach((b) => (b.onclick = () => {
       const id = b.dataset.cdel;
       const used = Store.state.transactions.some((t) => t.splits.some((s) => s.categoryId === id));
@@ -947,4 +959,3 @@ const Onboarding = {
   },
 };
 
-document.addEventListener('DOMContentLoaded', () => App.init());

@@ -47,6 +47,8 @@ const emptyPlan = () => ({ incomes: [], fixed: [], budgets: {} });
 const Store = {
   state: null,
   listeners: [],
+  /** chave do cache local: muda conforme a conta logada (ou o modo demonstração) */
+  storageKey: STORAGE_KEY,
 
   fresh() {
     return {
@@ -59,15 +61,32 @@ const Store = {
     };
   },
 
-  load() {
-    let data = null;
-    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { data = null; }
-    this.state = data && data.version ? data : this.fresh();
+  /** Lê um estado salvo no cache local (ou null). */
+  readCache(key = this.storageKey) {
+    try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.version ? d : null; } catch (e) { return null; }
+  },
+
+  load(key = this.storageKey) {
+    this.storageKey = key;
+    this.state = this.readCache(key) || this.fresh();
     this.materialize();
   },
 
+  /** Substitui o estado inteiro (ex.: veio da nuvem) sem disparar sincronização. */
+  setState(data, key = this.storageKey) {
+    this.storageKey = key;
+    this.state = data && data.version ? data : this.fresh();
+    this.materialize();
+    this.writeCache();
+  },
+
+  writeCache() {
+    try { localStorage.setItem(this.storageKey, JSON.stringify(this.state)); } catch (e) { console.warn('Não foi possível salvar', e); }
+  },
+
   save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { console.warn('Não foi possível salvar', e); }
+    this.state.savedAt = new Date().toISOString();
+    this.writeCache();
     this.listeners.forEach((fn) => fn());
   },
 

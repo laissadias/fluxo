@@ -27,7 +27,9 @@
   <div class="grain" aria-hidden="true"></div>
   <div class="cursor-glow" aria-hidden="true"></div>
 
-  <div class="shell">
+  <div class="boot-loader" id="bootLoader" aria-label="Carregando"><span class="spinner"></span></div>
+
+  <div class="shell app" hidden>
     <!-- Navegação -->
     <aside class="sidebar">
       <div class="brand">
@@ -47,6 +49,7 @@
         <span class="nav-indicator" aria-hidden="true"></span>
       </nav>
       <div class="sidebar-foot">
+        <div class="side-account" id="sideAccount"></div>
         <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
           <span class="tt-track"><span class="tt-thumb"></span></span>
           <span class="tt-label">Tema</span>
@@ -89,6 +92,9 @@
   <!-- Onboarding -->
   <div class="onboard" id="onboard" hidden></div>
 
+  <!-- Login / cadastro -->
+  <div class="onboard auth" id="auth" hidden></div>
+
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -99,6 +105,9 @@
   <script src="js/fx.js" defer></script>
   <script src="js/charts.js" defer></script>
   <script src="js/export.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
+  <script src="js/config.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/cloud.js" defer></script>
 </body>
 </html>

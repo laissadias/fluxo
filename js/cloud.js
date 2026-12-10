@@ -193,6 +193,7 @@ const Auth = {
 
   open(view = 'login') {
     this.view = view;
+    if (view !== 'verify') this.stopWatch();
     $('#auth').hidden = false;
     this.render();
   },
@@ -230,12 +231,13 @@ const Auth = {
         </form>
         <div class="auth-links"><span>Já tem conta? <button type="button" class="link" data-go="login">Entrar</button></span></div>`,
       verify: `${brand}<h1>Confirme seu e-mail</h1><p class="muted">Enviamos um e-mail para <b>${esc(this.email)}</b>. Digite o código abaixo <b>ou</b> clique no link do e-mail. Confira também a caixa de spam.</p>
+        <p class="hint watch-hint"><span class="spinner"></span> Pode confirmar até pelo celular: esta tela entra sozinha assim que o e-mail for confirmado.</p>
         <form id="aForm" novalidate>
           <label class="field big">Código de confirmação<input id="aCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" autofocus/></label>
           <p class="auth-err" id="aErr" role="alert"></p>
           <button class="btn primary lg wide">Confirmar e entrar</button>
         </form>
-        <div class="auth-links"><button type="button" class="link" id="aResend">Reenviar código</button><button type="button" class="link" data-go="signup">Usar outro e-mail</button></div>`,
+        <div class="auth-links"><button type="button" class="link" id="aResend">Reenviar código</button><button type="button" class="link" id="aCheck">Já confirmei pelo link</button><button type="button" class="link" data-go="signup">Usar outro e-mail</button></div>`,
       forgot: `${brand}<h1>Esqueci a senha</h1><p class="muted">Informe seu e-mail. Vamos enviar um código para você criar uma nova senha.</p>
         <form id="aForm" novalidate>
           ${this.field('aEmail', 'E-mail', 'email', `autocomplete="email" required autofocus value="${esc(this.email)}"`)}
@@ -286,6 +288,35 @@ const Auth = {
     return '';
   },
 
+  /** Na tela de verificação: tenta entrar de tempos em tempos (e ao voltar para a aba).
+      Assim, se a pessoa clicar no link pelo celular, o computador entra sozinho. */
+  watchConfirm() {
+    this.stopWatch();
+    if (!this.pending) return;
+    const started = Date.now();
+    const tick = () => { if (document.visibilityState === 'visible') this.tryPending(); };
+    this.watchTimer = setInterval(() => { if (Date.now() - started > 15 * 60000) return this.stopWatch(); tick(); }, 10000);
+    this.onFocus = () => tick();
+    addEventListener('focus', this.onFocus);
+    document.addEventListener('visibilitychange', this.onFocus);
+  },
+  stopWatch() {
+    clearInterval(this.watchTimer); this.watchTimer = null;
+    if (this.onFocus) { removeEventListener('focus', this.onFocus); document.removeEventListener('visibilitychange', this.onFocus); this.onFocus = null; }
+  },
+  async tryPending(manual = false) {
+    if (!this.pending || this.checking || this.view !== 'verify') return false;
+    this.checking = true;
+    try {
+      const { data, error } = await Cloud.client.auth.signInWithPassword(this.pending);
+      if (error) { if (manual) this.err(/not confirmed/i.test(error.message) ? 'Ainda não confirmado. Clique no link do e-mail e tente de novo.' : this.translate(error)); return false; }
+      this.pending = null; this.stopWatch();
+      FX.toast('E-mail confirmado! 🎉'); this.close(); await Cloud.enterUser(data.user);
+      setTimeout(() => FX.confetti(innerWidth / 2, innerHeight / 3), 400);
+      return true;
+    } finally { this.checking = false; }
+  },
+
   startCooldown() {
     this.cooldownUntil = Date.now() + 60000;
     const tick = () => {
@@ -306,6 +337,11 @@ const Auth = {
     const code = $('#aCode', A);
     if (code) code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); });
     if (Date.now() < this.cooldownUntil) this.startCooldown();
+    if (this.view === 'verify') this.watchConfirm();
+    $('#aCheck', A)?.addEventListener('click', (e) => this.run(e.currentTarget, async () => {
+      if (!this.pending) { this.open('login'); return this.err('Agora é só entrar com seu e-mail e senha.'); }
+      await this.tryPending(true);
+    }));
 
     $('#aResend', A)?.addEventListener('click', (e) => this.run(e.currentTarget, async () => {
       const { error } = this.view === 'reset' ? await sb.resetPasswordForEmail(this.email) : await sb.resend({ type: 'signup', email: this.email });
@@ -328,6 +364,7 @@ const Auth = {
           if (error) {
             if (error.code === 'email_not_confirmed' || /not confirmed/i.test(error.message)) {
               await sb.resend({ type: 'signup', email });
+              this.pending = { email, password: $('#aPass').value };
               this.open('verify'); this.startCooldown(); FX.toast('Enviamos um novo código para confirmar seu e-mail');
               return;
             }
@@ -342,6 +379,7 @@ const Auth = {
           if (error) throw error;
           if (data.user && data.user.identities && data.user.identities.length === 0) throw new Error('User already registered');
           if (data.session) { this.close(); await Cloud.enterUser(data.user); return; } // confirmação desativada no projeto
+          this.pending = { email, password: $('#aPass').value };
           this.open('verify'); this.startCooldown();
         },
         verify: async () => {
@@ -350,6 +388,7 @@ const Auth = {
           let res = await sb.verifyOtp({ email: this.email, token, type: 'signup' });
           if (res.error) res = await sb.verifyOtp({ email: this.email, token, type: 'email' });
           if (res.error) throw res.error;
+          this.pending = null; this.stopWatch();
           FX.toast('E-mail confirmado! 🎉'); this.close(); await Cloud.enterUser(res.data.user);
           setTimeout(() => FX.confetti(innerWidth / 2, innerHeight / 3), 400);
         },

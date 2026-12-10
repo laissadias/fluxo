@@ -1,0 +1,9 @@
+<!-- Assunto: Seu código do Fluxo: {{ .Token }} -->
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;background:#0b0b12;color:#f1f0f7;border-radius:20px">
+  <p style="font-size:22px;font-weight:800;margin:0 0 20px;color:#c6f35a">Fluxo</p>
+  <h2 style="margin:0 0 12px;font-size:22px">Confirme seu e-mail</h2>
+  <p style="margin:0 0 20px;color:#b9b8c9">Use o código abaixo na tela do Fluxo para concluir seu cadastro:</p>
+  <p style="font-size:34px;font-weight:800;letter-spacing:8px;margin:0 0 24px;padding:16px;text-align:center;background:#1a1a26;border-radius:14px;color:#ffffff">{{ .Token }}</p>
+  <p style="margin:0 0 8px;color:#b9b8c9;font-size:14px">Se preferir, <a href="{{ .ConfirmationURL }}" style="color:#5ad1ff">clique aqui para confirmar</a>.</p>
+  <p style="margin:20px 0 0;color:#6f6e85;font-size:12px">O código expira em 1 hora. Se você não criou uma conta no Fluxo, ignore este e-mail.</p>
+</div>

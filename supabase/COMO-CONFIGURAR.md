@@ -30,7 +30,7 @@ Em **Authentication → URL Configuration**:
 - **Site URL**: `https://laissadias.github.io/fluxo/`
 
 ## 5. Envio de e-mails para qualquer pessoa (importante)
-> ✅ Já feito: SMTP do Gmail próprio do projeto (`smtp.gmail.com`, porta 465, com senha de app), e os modelos de cadastro e nova senha já mandam o código.
+> ⏸️ SMTP desligado por enquanto: o Gmail novo (fluxo.controller@gmail.com) ainda não libera a senha de app. Quando liberar, religue com smtp.gmail.com, porta 465, e cole os modelos de [emails/](emails/) de novo (desligar o SMTP apaga os modelos).
 
 O e-mail que vem de fábrica no Supabase **só entrega para os membros do seu projeto** e manda poucos e-mails por hora. Serve para você testar, mas não para outras pessoas se cadastrarem.
 

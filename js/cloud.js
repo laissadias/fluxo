@@ -176,6 +176,7 @@ const Auth = {
     const m = String(err?.message || err || '');
     const code = err?.code || '';
     if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+    if (/Error sending (confirmation|recovery|magic link|email)/i.test(m)) return 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.';
     if (code === 'email_not_confirmed' || /Email not confirmed/i.test(m)) return 'Seu e-mail ainda não foi confirmado.';
     if (/already registered|already been registered/i.test(m)) return 'Este e-mail já tem conta. Entre com sua senha.';
     if (/token has expired|invalid.*token|otp.*(expired|invalid)/i.test(m)) return 'Código inválido ou expirado. Confira ou peça um novo.';

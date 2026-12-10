@@ -28,6 +28,8 @@ const Cloud = {
     this.client.auth.onAuthStateChange((event) => {
       // sessão expirou ou saiu em outra aba → volta para o login
       if (event === 'SIGNED_OUT' && this.mode === 'user') location.reload();
+      // chegou pelo link "redefinir senha" do e-mail
+      if (event === 'PASSWORD_RECOVERY') this.recovery = true;
     });
     Store.onChange(() => this.queueSave());
     addEventListener('online', () => { if (this.isDirty()) this.push(); });
@@ -226,7 +228,7 @@ const Auth = {
           <button class="btn primary lg wide">Criar conta e enviar código</button>
         </form>
         <div class="auth-links"><span>Já tem conta? <button type="button" class="link" data-go="login">Entrar</button></span></div>`,
-      verify: `${brand}<h1>Confirme seu e-mail</h1><p class="muted">Enviamos um código para <b>${esc(this.email)}</b>. Digite-o abaixo. Confira também a caixa de spam.</p>
+      verify: `${brand}<h1>Confirme seu e-mail</h1><p class="muted">Enviamos um e-mail para <b>${esc(this.email)}</b>. Digite o código abaixo <b>ou</b> clique no link do e-mail. Confira também a caixa de spam.</p>
         <form id="aForm" novalidate>
           <label class="field big">Código de confirmação<input id="aCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" autofocus/></label>
           <p class="auth-err" id="aErr" role="alert"></p>
@@ -240,7 +242,7 @@ const Auth = {
           <button class="btn primary lg wide">Enviar código</button>
         </form>
         <div class="auth-links"><button type="button" class="link" data-go="login">← Voltar para o login</button></div>`,
-      reset: `${brand}<h1>Nova senha</h1><p class="muted">Digite o código enviado para <b>${esc(this.email)}</b> e escolha uma nova senha.</p>
+      reset: `${brand}<h1>Nova senha</h1><p class="muted">Enviamos um e-mail para <b>${esc(this.email)}</b>. Se ele trouxer um <b>link</b>, é só clicar nele. Se trouxer um <b>código</b>, digite abaixo com a nova senha.</p>
         <form id="aForm" novalidate>
           <label class="field big">Código<input id="aCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="••••••" autofocus/></label>
           ${this.field('aPass', 'Nova senha (mínimo 8 caracteres)', 'password', 'autocomplete="new-password" required minlength="8"')}
@@ -250,6 +252,14 @@ const Auth = {
           <button class="btn primary lg wide">Salvar nova senha e entrar</button>
         </form>
         <div class="auth-links"><button type="button" class="link" id="aResend">Reenviar código</button><button type="button" class="link" data-go="login">← Voltar</button></div>`,
+      newpass: `${brand}<h1>Nova senha</h1><p class="muted">Escolha uma nova senha para a sua conta.</p>
+        <form id="aForm" novalidate>
+          ${this.field('aPass', 'Nova senha (mínimo 8 caracteres)', 'password', 'autocomplete="new-password" required minlength="8" autofocus')}
+          <div class="pw-meter" aria-hidden="true"><span></span></div>
+          ${this.field('aPass2', 'Repita a nova senha', 'password', 'autocomplete="new-password" required')}
+          <p class="auth-err" id="aErr" role="alert"></p>
+          <button class="btn primary lg wide">Salvar nova senha e entrar</button>
+        </form>`,
     };
     $('#auth').innerHTML = `<div class="ob-card auth-card" data-view="${v}"><div class="ob-body">${views[v]}</div></div>`;
     setTimeout(() => $('#auth [autofocus]')?.focus(), 60);
@@ -347,6 +357,13 @@ const Auth = {
           if (error) throw error;
           this.open('reset'); this.startCooldown();
         },
+        newpass: async () => {
+          const bad = this.checkNewPass(); if (bad) return this.err(bad);
+          const u = await sb.updateUser({ password: $('#aPass').value });
+          if (u.error) throw u.error;
+          Cloud.recovery = false;
+          FX.toast('Senha alterada ✓'); this.close(); await Cloud.enterUser(u.data.user);
+        },
         reset: async () => {
           const token = $('#aCode').value.trim();
           if (token.length < 6) return this.err('Digite o código completo que chegou no e-mail.');
@@ -368,11 +385,27 @@ const Auth = {
    ============================================================ */
 const Boot = {
   started: false,
+  initialHash: location.hash,
+  /** Link do e-mail expirado/inválido volta com #error=...; mostra uma mensagem amigável. */
+  readLinkError() {
+    const h = new URLSearchParams(Boot.initialHash.replace(/^#/, ''));
+    if (!h.get('error') && !h.get('error_code')) return '';
+    history.replaceState(null, '', location.pathname);
+    return /expired/i.test(h.get('error_code') + h.get('error_description')) ? 'Esse link expirou. Entre com sua senha ou peça um novo código.' : 'Não foi possível confirmar pelo link. Tente entrar com sua senha.';
+  },
   async start() {
     Cloud.init();
     App.setup();
+    const linkErr = Boot.readLinkError();
     const session = await Cloud.session();
-    if (session?.user) return Cloud.enterUser(session.user);
+    const fromLink = /access_token|type=/.test(Boot.initialHash) || /[?&]code=/.test(location.search);
+    if (fromLink) history.replaceState(null, '', location.pathname + '#/dashboard');
+    if (session?.user && (Cloud.recovery || /type=recovery/.test(Boot.initialHash))) { $('#bootLoader')?.remove(); return Auth.open('newpass'); }
+    if (session?.user) {
+      if (fromLink) setTimeout(() => FX.toast('E-mail confirmado! 🎉'), 600);
+      return Cloud.enterUser(session.user);
+    }
+    if (linkErr) { $('#bootLoader')?.remove(); Auth.open('login'); return Auth.err(linkErr); }
     let demo = false; try { demo = sessionStorage.getItem('fluxo:mode') === 'demo'; } catch (e) { /* ok */ }
     if (demo) return Cloud.enterDemo();
     $('#bootLoader')?.remove();

@@ -10,6 +10,6 @@
    Nunca coloque aqui a chave "service_role" / "secret".
    ============================================================ */
 window.FLUXO_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://rujsapajpsvaturidtuh.supabase.co',
+  supabaseAnonKey: 'sb_publishable_jcLb4M5OgXbV0su6eyVTsg_mek94EgQ',
 };

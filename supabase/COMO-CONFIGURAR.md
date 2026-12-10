@@ -11,6 +11,8 @@ Leva uns 10 minutos e é gratuito.
 2. Cole todo o conteúdo do arquivo [`schema.sql`](schema.sql) e clique em **Run**.
 
 ## 3. Fazer o e-mail mandar um CÓDIGO (não só um link)
+> O Supabase só libera editar os modelos depois que o SMTP próprio (passo 5) estiver ligado. Até lá o e-mail chega com um **link**, e o site também aceita: é só clicar.
+
 Em **Authentication → Emails** (ou *Email Templates*):
 
 - **Confirm signup**: troque o corpo por:
@@ -37,6 +39,8 @@ Para liberar para todo mundo, ligue um provedor de e-mail gratuito, por exemplo 
    - Remetente: `onboarding@resend.dev` para testar, ou um domínio seu verificado no Resend.
 
 ## 6. Passar as chaves para o site
+> ✅ Já feito: projeto `fluxo` (São Paulo), chaves em `js/config.js`.
+
 Em **Project Settings → API** (ou *Data API / API Keys*), copie:
 - **Project URL** (ex.: `https://abcdxyz.supabase.co`)
 - **anon / publishable key**

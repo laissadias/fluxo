@@ -20,7 +20,7 @@
 | Gráficos em SVG puro** | Ritmo de gastos vs. ritmo ideal, rosca por categoria, 12 meses entradas × saídas e mapa de calor diário estilo GitHub. |
 | Insights automáticos** | Projeção de fim de mês, comparação com o mês anterior, orçamento estourado, contas em aberto. |
 | Metas | Anéis de progresso, depósitos/retiradas e confete quando você bate a meta. |
-| Tema claro/escuro**, 📱 **responsivo**, ⌨️ atalho `N` para novo lançamento, 💾 backup em JSON. |
+| Tema claro/escuro**,  **responsivo**, atalho `N` para novo lançamento, backup em JSON. |
 
 Tecnologias
 

@@ -697,3 +697,6 @@ input:disabled, select:disabled { opacity: 0.55; }
 .sync[data-state='error'], .sync[data-state='offline'] { color: var(--bad, #ff6b81); }
 .account { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .acc-row { display: flex; align-items: center; gap: 12px; width: 100%; }
+
+/* botão + só aparece depois do login */
+.shell[hidden] ~ .fab { display: none; }
